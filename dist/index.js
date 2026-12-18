@@ -59,12 +59,55 @@ function checkWin(player) {
     return null;
 }
 function botMove() {
-    const available = [0, 1, 2, 3, 4, 5, 6]
-        .filter(col => board[0][col] === 0);
-    if (available.length === 0)
+    const columns = [3, 2, 4, 1, 5, 0, 6];
+    function getRow(col) {
+        for (let row = 5; row >= 0; row--) {
+            if (board[row][col] === 0) {
+                return row;
+            }
+        }
+        return -1;
+    }
+    function findWinMove(player) {
+        for (const col of columns) {
+            const row = getRow(col);
+            if (row === -1)
+                continue;
+            board[row][col] = player;
+            const win = checkWin(player);
+            board[row][col] = 0;
+            if (win)
+                return col;
+        }
+        return undefined;
+    }
+    const win = findWinMove(2);
+    if (win !== undefined) {
+        dropPiece(win, 2);
         return;
-    const col = available[Math.floor(Math.random() * available.length)];
-    dropPiece(col, 2);
+    }
+    const block = findWinMove(1);
+    if (block !== undefined) {
+        dropPiece(block, 2);
+        return;
+    }
+    for (const col of columns) {
+        const row = getRow(col);
+        if (row === -1)
+            continue;
+        board[row][col] = 2;
+        const safe = findWinMove(1) === undefined;
+        board[row][col] = 0;
+        if (safe) {
+            dropPiece(col, 2);
+            return;
+        }
+    }
+    const available = columns.filter(col => getRow(col) !== -1);
+    if (available.length > 0) {
+        const col = available[Math.floor(Math.random() * available.length)];
+        dropPiece(col, 2);
+    }
 }
 (async () => {
     app.event("member_joined_channel", async ({ event, say }) => {
